@@ -183,7 +183,7 @@ class YBN(Plugin):
     def __init__(self : YBN) -> None:
         super().__init__()
         self.name : str = "YBN"
-        self.description : str = " v1.2\nHandle YBN files."
+        self.description : str = " v1.3\nHandle YBN files."
         self.related_tool_plugins : list[str] = [self.name]
         self.last_ypf_path : Path|None = None
         self.last_ypf_data : dict[str, str|int] = {}
@@ -332,15 +332,20 @@ class YBN(Plugin):
             if not self.load_last_ypf_from_metadata(project_path.parts[1], Path(filename).parent.parent):
                 # old, fallback method
                 self.load_last_ypf(p)
+            self.last_ypf_path = p
 
     def load_last_ypf_from_metadata(self : YBN, name : str, target_path : Path) -> bool:
         try:
             target_data : str = target_path.as_posix() + " YPF Data"
             if target_data in self.owner.projects[name]["metadata"]:
                 self.last_ypf_data = json.loads(self.owner.projects[name]["metadata"][target_data])
+            else:
+                raise Exception(f"No '{target_data}' key in project metadata")
             # Convert hexadecimal to bytes
             if isinstance(self.last_ypf_data.get("key", None), str):
                 self.last_ypf_data["key"] = bytes.fromhex(self.last_ypf_data["key"])
+            elif not isinstance(self.last_ypf_data.get("key", None), bytes):
+                raise Exception("Missing encryption key in the YPF data")
             return True
         except Exception as e:
             self.owner.log.warning(f"[YPF] No ypf data found in project {name} metadata\n{self.owner.trace(e)}")
